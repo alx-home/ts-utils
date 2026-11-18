@@ -33,13 +33,14 @@ export const Option = <Id,>({ children }: OptionProps<Id>) => {
    return children
 }
 
-export function Select<Id>({ children, close, className, active, disabled, value, onChange }: PropsWithChildren<{
+export function Select<Id>({ children, close, className, active, disabled, value, onChange, expend }: PropsWithChildren<{
    className?: string,
    active: boolean,
    disabled?: boolean,
    close?: boolean,
    value: Id,
-   onChange: (_value: Id) => void
+   onChange: (_value: Id) => void,
+   expend?: 'top' | 'bottom'
 }>) {
    const [open, setOpen] = useState(false);
    const elemRef = useRef<HTMLButtonElement | null>(null);
@@ -76,7 +77,7 @@ export function Select<Id>({ children, close, className, active, disabled, value
    }, []);
 
    const preventDefault = useCallback((e: KeyboardEvent<HTMLButtonElement>) => {
-      if (e.code == 'ArrowLeft' || e.code == 'ArrowRight' || e.code == 'ArrowDown' || e.code == 'ArrowUp') {
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowDown' || e.code === 'ArrowUp') {
          e.stopPropagation()
          e.preventDefault()
       }
@@ -85,31 +86,31 @@ export function Select<Id>({ children, close, className, active, disabled, value
    const onKey = useCallback((e: KeyboardEvent<HTMLButtonElement>) => {
       preventDefault(e);
 
-      if (e.code == 'ArrowLeft') {
+      if (e.code === 'ArrowLeft') {
          elemRef.current?.focus()
          setOpen(false);
-      } else if (e.code == 'ArrowRight') {
+      } else if (e.code === 'ArrowRight') {
          setOpen(true);
-      } else if (e.code == 'ArrowDown') {
+      } else if (e.code === 'ArrowDown') {
          setOpen(true);
          const index = optionsRef.findIndex(elem => document.activeElement === elem.current)
          if (index !== -1) {
             optionsRef[(index + 1) % optionsRef.length].current?.focus();
          } else if (open) {
-            optionsRef[0].current?.focus();
+            optionsRef[0]?.current?.focus();
          }
-      } else if (e.code == 'ArrowUp') {
+      } else if (e.code === 'ArrowUp') {
          setOpen(true);
          let index = optionsRef.findIndex(elem => document.activeElement === elem.current)
          if (index !== -1) {
-            if (index == 0) {
+            if (index === 0) {
                index = optionsRef.length - 1;
             } else {
                --index;
             }
             optionsRef[index].current?.focus();
          } else if (open) {
-            optionsRef[optionsRef.length - 1].current?.focus();
+            optionsRef.at(-1)?.current?.focus();
          }
       }
    }, [open, optionsRef, preventDefault]);
@@ -120,29 +121,32 @@ export function Select<Id>({ children, close, className, active, disabled, value
       }
    }, [close])
 
-   const options = useCallback((optionsRef?: RefObject<HTMLButtonElement | null>[]) =>
-      <div className={'options flex flex-col p-1 border-x-2 border-b-2 ' + style + ' rounded-t-none focus:[&:hover>*:not(:hover)]:border-transparent '}>{
-         childs.map((child, index) =>
-            <button key={child.props.id as string}
-               ref={optionsRef?.[index]}
-               className='option py-1 px-2 border-2 border-transparent text-ellipsis overflow-x-hidden line-clamp-1 hocus:border-msfs'
-               onClick={() => {
-                  elemRef.current?.focus()
-                  onChange(child.props.id)
-                  setOpen(false)
-               }}
-               onMouseUp={() => {
-                  elemRef.current?.blur()
-               }}
-               onMouseDown={onFocus}
-               onFocus={onFocus}
-               onBlur={onBlur}
-               onKeyDown={preventDefault}
-               onKeyUp={onKey}
-            >
-               {child.props.children}
-            </button>)
-      }</div>, [style, childs, onFocus, onBlur, preventDefault, onKey, onChange]);
+   const options = useCallback((refs?: RefObject<HTMLButtonElement | null>[], constrainHeight?: boolean) =>
+      <div className={`options box-border flex flex-col p-1 border-x-2 overflow-y-auto overflow-x-hidden ${style} 
+         ${constrainHeight ? 'max-h-[calc(100vh-7.5rem)]' : ''}
+         ${expend === 'top' ? 'border-t-2 rounded-b-none' : 'border-b-2 rounded-t-none'} 
+         focus:[&:hover>*:not(:hover)]:border-transparent `}>{
+            childs.map((child, index) =>
+               <button key={child.props.id as string}
+                  ref={refs?.[index]}
+                  className='option shrink-0 py-1 px-2 border-2 border-transparent text-ellipsis overflow-x-hidden line-clamp-1 hocus:border-msfs'
+                  onClick={() => {
+                     elemRef.current?.focus()
+                     onChange(child.props.id)
+                     setOpen(false)
+                  }}
+                  onMouseUp={() => {
+                     elemRef.current?.blur()
+                  }}
+                  onMouseDown={onFocus}
+                  onFocus={onFocus}
+                  onBlur={onBlur}
+                  onKeyDown={preventDefault}
+                  onKeyUp={onKey}
+               >
+                  {child.props.children}
+               </button>)
+         }</div>, [style, expend, childs, onFocus, onBlur, preventDefault, onKey, onChange]);
 
    const labels = useMemo(() => childs.reduce((result, child) => {
       result.set(child.props.id, child.props.children);
@@ -159,9 +163,13 @@ export function Select<Id>({ children, close, className, active, disabled, value
       }
    }, [labels, open, optionsRef, value]);
 
-   return <div ref={parentRef} className={"flex flex-col group grow max-w-full [&_*]:overflow-y-visible " + (className ?? "")}>
+   const openCornerClass = open ? (expend === 'top' ? ' rounded-t-none' : ' rounded-b-none') : '';
+   const arrowRotateClass = open ? (expend === 'top' ? ' rotate-90' : ' -rotate-90') : '';
+
+   return <div ref={parentRef} className={"flex flex-col group grow max-w-full " + (className ?? "")}>
       <div className='relative flex flex-col grow max-w-full'>
-         <button className={'option py-1 min-h-fit flex flex-row grow border-2 max-w-full ' + style + ' rounded-r-none' + (open ? ' rounded-b-none' : '')}
+         <button className={`option py-1 min-h-fit flex flex-row grow border-2 
+         max-w-full ${style} rounded-r-none${openCornerClass}`}
             ref={elemRef}
             onClick={toggle}
             onFocus={onFocus}
@@ -174,15 +182,16 @@ export function Select<Id>({ children, close, className, active, disabled, value
                   <div className='w-full text-ellipsis overflow-x-hidden line-clamp-1'>{labels.get(value)}</div>
                </div>
             </div>
-            <div className={'flex flex-col min-w-0 shrink-0 w-5 h-4 rounded-l-none m-auto ' + style + " shadow-none" + (open ? ' rounded-b-none' : '')}>
-               <Arrow width={'100%'} height={'100%'} className={'transition-all m-auto' + (open ? ' -rotate-90' : '')} />
+            <div className={`flex flex-col min-w-0 shrink-0 w-5 h-4 
+               rounded-l-none m-auto ${style} shadow-none${openCornerClass}`}>
+               <Arrow width={'100%'} height={'100%'} className={'transition-all m-auto' + arrowRotateClass} />
             </div>
          </button>
-         <div className='flex w-full h-0'>
-            <div className='absolute w-full'>
+         <div className={'flex w-full h-0' + (expend === 'top' ? ' order-first' : '')}>
+            <div className={'absolute w-full' + (expend === 'top' ? ' bottom-full' : '')}>
                <div inert={!open} className={'relative z-50 overflow-x-hidden w-full duration-300 transition-opacity'
                   + (open ? ' h-full' : ' max-h-0 opacity-0 pointer-events-none')}>
-                  {options(optionsRef)}
+                  {options(optionsRef, true)}
                </div>
             </div>
          </div>
