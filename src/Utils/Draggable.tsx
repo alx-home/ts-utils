@@ -27,7 +27,6 @@ import { PropsWithChildren, Children, useState, useRef, isValidElement, useMemo 
 import { AnimatedOrder } from './AnimatedOrder';
 
 class Box {
-   // eslint-disable-next-line no-unused-vars
    constructor(public min: number, public max: number) {
    }
 
