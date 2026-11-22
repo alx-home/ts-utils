@@ -23,7 +23,7 @@ SOFTWARE.
 */
 
 import { HTMLInputTypeAttribute, useState, useEffect, useRef, useMemo, RefObject, useCallback, KeyboardEvent, ChangeEvent, PropsWithChildren, Children, isValidElement, memo } from 'react';
-import useEvent from 'react-use-event-hook';
+import { useEvent } from 'react-use-event-hook';
 
 export const EndSlot = ({ children }: PropsWithChildren) => {
    return children
