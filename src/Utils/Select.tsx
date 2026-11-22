@@ -22,9 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { PropsWithChildren, useRef, useMemo, Children, isValidElement, useState, ReactElement, useCallback, KeyboardEvent, ReactNode, RefObject, useEffect, FocusEvent } from 'react';
+import {
+   PropsWithChildren, useRef, useMemo, Children, isValidElement, useState,
+   ReactElement, useCallback, KeyboardEvent, ReactNode, RefObject, useEffect, FocusEvent, useId
+} from 'react';
 
 import Arrow from '@images/arrow.svg?react';
+import { Scroll } from '../main';
 
 type OptionProps<Id> = PropsWithChildren<{
    id: Id
@@ -59,6 +63,8 @@ export function Select<Id>({ children, close, className, active, disabled, value
          current: null
       }))
       , [childs]);
+
+   const anchorName = `--select-${useId().replace(/:/g, '')}`;
 
    const onBlur = useCallback((e: FocusEvent<HTMLButtonElement>) => {
       const delta = (new Date()).getTime() - focusTime.getTime();
@@ -121,32 +127,44 @@ export function Select<Id>({ children, close, className, active, disabled, value
       }
    }, [close])
 
-   const options = useCallback((refs?: RefObject<HTMLButtonElement | null>[], constrainHeight?: boolean) =>
-      <div className={`options box-border flex flex-col p-1 border-x-2 overflow-y-auto overflow-x-hidden ${style} 
-         ${constrainHeight ? 'max-h-[calc(100vh-7.5rem)]' : ''}
+   const preventBlur = useCallback((e: React.MouseEvent) => {
+      e.preventDefault();
+   }, []);
+
+   const options = useCallback((refs?: RefObject<HTMLButtonElement | null>[]) => {
+      const items = childs.map((child, index) =>
+         <button key={child.props.id as string}
+            ref={refs?.[index]}
+            className='option shrink-0 py-1 px-2 border-2 border-transparent text-ellipsis overflow-x-hidden line-clamp-1 hocus:border-msfs'
+            onClick={() => {
+               elemRef.current?.focus()
+               onChange(child.props.id)
+               setOpen(false)
+            }}
+            onMouseUp={() => {
+               elemRef.current?.blur()
+            }}
+            onMouseDown={onFocus}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            onKeyDown={preventDefault}
+            onKeyUp={onKey}
+         >
+            {child.props.children}
+         </button>);
+
+      return <div
+         onMouseDown={preventBlur}
+         className={`options box-border flex min-h-0 max-h-full flex-col border-x-2 overflow-hidden ${style} 
+         ${open ? 'pointer-events-auto' : 'pointer-events-none !max-h-0'}
          ${expend === 'top' ? 'border-t-2 rounded-b-none' : 'border-b-2 rounded-t-none'} 
-         focus:[&:hover>*:not(:hover)]:border-transparent `}>{
-            childs.map((child, index) =>
-               <button key={child.props.id as string}
-                  ref={refs?.[index]}
-                  className='option shrink-0 py-1 px-2 border-2 border-transparent text-ellipsis overflow-x-hidden line-clamp-1 hocus:border-msfs'
-                  onClick={() => {
-                     elemRef.current?.focus()
-                     onChange(child.props.id)
-                     setOpen(false)
-                  }}
-                  onMouseUp={() => {
-                     elemRef.current?.blur()
-                  }}
-                  onMouseDown={onFocus}
-                  onFocus={onFocus}
-                  onBlur={onBlur}
-                  onKeyDown={preventDefault}
-                  onKeyUp={onKey}
-               >
-                  {child.props.children}
-               </button>)
-         }</div>, [style, expend, childs, onFocus, onBlur, preventDefault, onKey, onChange]);
+         focus:[&:hover>*:not(:hover)]:border-transparent `}>
+         {refs
+            ? <Scroll className='flex-col min-h-0 max-h-full p-1 pr-2.5'>{items}</Scroll>
+            : <div className='flex flex-col p-1 pr-2.5'>{items}</div>}
+      </div>;
+   }, [childs, elemRef, onChange, onFocus, onBlur, onKey, preventDefault, preventBlur, style, expend, open]);
+
 
    const labels = useMemo(() => childs.reduce((result, child) => {
       result.set(child.props.id, child.props.children);
@@ -169,7 +187,8 @@ export function Select<Id>({ children, close, className, active, disabled, value
    return <div ref={parentRef} className={"flex flex-col group grow max-w-full " + (className ?? "")}>
       <div className='relative flex flex-col grow max-w-full'>
          <button className={`option py-1 min-h-fit flex flex-row grow border-2 
-         max-w-full ${style} rounded-r-none${openCornerClass}`}
+      max-w-full ${style} rounded-r-none${openCornerClass}`}
+            style={{ anchorName }}
             ref={elemRef}
             onClick={toggle}
             onFocus={onFocus}
@@ -183,17 +202,18 @@ export function Select<Id>({ children, close, className, active, disabled, value
                </div>
             </div>
             <div className={`flex flex-col min-w-0 shrink-0 w-5 h-4 
-               rounded-l-none m-auto ${style} shadow-none${openCornerClass}`}>
+            rounded-l-none m-auto ${style} shadow-none${openCornerClass}`}>
                <Arrow width={'100%'} height={'100%'} className={'transition-all m-auto' + arrowRotateClass} />
             </div>
          </button>
-         <div className={'flex w-full h-0' + (expend === 'top' ? ' order-first' : '')}>
-            <div className={'absolute w-full' + (expend === 'top' ? ' bottom-full' : '')}>
-               <div inert={!open} className={'relative z-50 overflow-x-hidden w-full duration-300 transition-opacity'
-                  + (open ? ' h-full' : ' max-h-0 opacity-0 pointer-events-none')}>
-                  {options(optionsRef, true)}
-               </div>
-            </div>
+         <div
+            inert={!open}
+            style={{ positionAnchor: anchorName }}
+            className={`pointer-events-none fixed left-[anchor(left)] z-50 flex w-[anchor-size(width)] flex-col duration-300 transition-opacity${expend === 'top'
+               ? ' top-2 bottom-[anchor(top)] justify-end'
+               : ' top-[anchor(bottom)] bottom-2 justify-start'
+               }${open ? '' : ' opacity-0'}`}>
+            {options(optionsRef)}
          </div>
          {/* Keeps min width to fit options */}
          <div className={'block h-0 max-h-0 opacity-0 overflow-x-hidden pl-4 pr-2'} inert={true}>
