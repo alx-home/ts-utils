@@ -127,10 +127,6 @@ export function Select<Id>({ children, close, className, active, disabled, value
       }
    }, [close])
 
-   const preventBlur = useCallback((e: React.MouseEvent) => {
-      e.preventDefault();
-   }, []);
-
    const options = useCallback((refs?: RefObject<HTMLButtonElement | null>[]) => {
       const items = childs.map((child, index) =>
          <button key={child.props.id as string}
@@ -154,7 +150,6 @@ export function Select<Id>({ children, close, className, active, disabled, value
          </button>);
 
       return <div
-         onMouseDown={preventBlur}
          className={`options box-border flex min-h-0 max-h-full flex-col border-x-2 overflow-hidden ${style} 
          ${open ? 'pointer-events-auto' : 'pointer-events-none !max-h-0'}
          ${expend === 'top' ? 'border-t-2 rounded-b-none' : 'border-b-2 rounded-t-none'} 
@@ -163,7 +158,7 @@ export function Select<Id>({ children, close, className, active, disabled, value
             ? <Scroll className='flex-col min-h-0 max-h-full p-1 pr-2.5'>{items}</Scroll>
             : <div className='flex flex-col p-1 pr-2.5'>{items}</div>}
       </div>;
-   }, [childs, elemRef, onChange, onFocus, onBlur, onKey, preventDefault, preventBlur, style, expend, open]);
+   }, [childs, elemRef, onChange, onFocus, onBlur, onKey, preventDefault, style, expend, open]);
 
 
    const labels = useMemo(() => childs.reduce((result, child) => {
