@@ -8,6 +8,7 @@ export * from "./Input";
 export * from "./Mounted";
 export * from "./Scroll";
 export { Select, Option as SelectOption } from "./Select";
+export type { OptionProps as SelectOptionProps } from "./Select";
 export * from "./Slider";
 export * from "./Tabs";
 export * from "./useBatch";
