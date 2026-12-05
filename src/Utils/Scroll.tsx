@@ -23,7 +23,7 @@ SOFTWARE.
 */
 
 import { useMouseRelease, useMouseMove, useResize } from '@Events';
-import { PropsWithChildren, useEffect, useState, CSSProperties, useCallback, MouseEvent, forwardRef, useRef, useImperativeHandle, ForwardedRef } from 'react';
+import { PropsWithChildren, useEffect, useState, CSSProperties, useCallback, PointerEvent, forwardRef, useRef, useImperativeHandle, ForwardedRef } from 'react';
 
 type ScrollProps = PropsWithChildren<{
    className?: string,
@@ -94,12 +94,20 @@ const ScrollImpl = ({ children, className, style, hidden, onWheel }: ScrollProps
       setScroll({ x: moveSize[0] * posRatio[0], y: moveSize[1] * posRatio[1], ratioX: moveSize[0] > 0 ? outer[0] / moveSize[0] : 0, ratioY: moveSize[1] > 0 ? outer[1] / moveSize[1] : 0, width: scrollSize[0], height: scrollSize[1], displayX: outer[0] !== 0, displayY: outer[1] !== 0 })
    }, []);
 
-   const onClick = useCallback((_e: MouseEvent<HTMLDivElement>, vertical: boolean) => {
+   const onClick = useCallback((event: PointerEvent<HTMLDivElement>, vertical: boolean) => {
+      if (!event.isPrimary || event.button !== 0) {
+         return;
+      }
+
       setSelectable(false);
       setScrolling({ vertical });
    }, []);
 
-   const onScrollClick = useCallback((e: MouseEvent<HTMLDivElement>, vertical: boolean) => {
+   const onScrollClick = useCallback((e: PointerEvent<HTMLDivElement>, vertical: boolean) => {
+      if (!e.isPrimary || e.button !== 0) {
+         return;
+      }
+
       const boundings = ref.current?.parentElement!.getBoundingClientRect();
 
       if (vertical) {
@@ -155,35 +163,33 @@ const ScrollImpl = ({ children, className, style, hidden, onWheel }: ScrollProps
       };
    }, [onWheel]);
 
-   return <div className='group/container flex w-full relative min-h-0 max-h-full overflow-hidden'>
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+   return <div className='group/container flex w-full relative min-w-0 min-h-0 max-h-full overflow-hidden'>
       <div className={`group/scroll absolute transition duration-1000 hover:duration-200 cursor-pointer z-10`
          + ` flex flex-row right-0 top-0 bottom-0 bg-gray-800 bg-opacity-50 opacity-0 hover:opacity-100`
          + ` group-hover/container:opacity-100 [&:hover>*]:w-6${scroll.displayY ? '' : ' hidden'}`
       }
          ref={verticalTrackRef}
-         onMouseDown={e => onClick(e, true)}
+         style={{ touchAction: 'none' }}
+         onPointerDown={e => onClick(e, true)}
       >
-         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
          <div className={'grow bg-gray-700 group-hover/scroll:bg-msfs select-none transition [transition-property:width] hocus:w-6'
             + (scrolling?.vertical ? ' bg-msfs w-6' : ' w-2')}
             style={{ marginTop: scroll.y, height: scroll.height }}
-            onMouseDown={e => onScrollClick(e, true)}
+            onPointerDown={e => onScrollClick(e, true)}
          />
       </div>
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className={`group/scroll absolute transition duration-1000 hover:duration-200 cursor-pointer z-10`
          + ` flex flex-col left-0 right-0 bottom-0 bg-gray-800 bg-opacity-50 opacity-0 hover:opacity-100`
          + ` group-hover/container:opacity-100 [&:hover>*]:h-6${scroll.displayX ? '' : ' hidden'}`
       }
          ref={horizontalTrackRef}
-         onMouseDown={e => onClick(e, false)}
+         style={{ touchAction: 'none' }}
+         onPointerDown={e => onClick(e, false)}
       >
-         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
          <div className={'grow bg-gray-700 group-hover/scroll:bg-msfs select-none transition [transition-property:height] hocus:h-6'
             + (scrolling?.vertical === false ? ' bg-msfs h-6' : ' h-2')}
             style={{ marginLeft: scroll.x, width: scroll.width }}
-            onMouseDown={e => onScrollClick(e, false)}
+            onPointerDown={e => onScrollClick(e, false)}
          />
       </div>
       <div className={`peer relative z-0 flex w-full box-content overflow-scroll [scrollbar-width:none] ${className ?? ''

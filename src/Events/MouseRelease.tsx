@@ -25,16 +25,24 @@ SOFTWARE.
 import { useEffect, useState } from "react";
 
 export const useMouseRelease = (active?: boolean) => {
-   const [position, setPosition] = useState<{ x: number, y: number } | undefined>();
+   const [position, setPosition] = useState<{ x: number, y: number, cancelled: boolean } | undefined>();
 
    useEffect(() => {
       if (active ?? true) {
-         const handleMouseUp = (e: MouseEvent) => {
-            setPosition({ x: e.clientX, y: e.clientY });
+         const handleMouseUp = (e: PointerEvent) => {
+            if (!e.isPrimary) {
+               return;
+            }
+
+            setPosition({ x: e.clientX, y: e.clientY, cancelled: e.type === 'pointercancel' });
          };
 
-         document.addEventListener('mouseup', handleMouseUp);
-         return () => document.removeEventListener('mouseup', handleMouseUp);
+         document.addEventListener('pointerup', handleMouseUp, true);
+         document.addEventListener('pointercancel', handleMouseUp, true);
+         return () => {
+            document.removeEventListener('pointerup', handleMouseUp, true);
+            document.removeEventListener('pointercancel', handleMouseUp, true);
+         };
       }
    }, [active]);
 

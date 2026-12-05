@@ -30,15 +30,23 @@ export const useMouseMove = (active?: boolean) => {
    const [needsUpdate, setNeedsUpdate] = useState(0);
 
    useEffect(() => {
-      const handleMouseMove = (e: MouseEvent) => {
+      const handleMouseMove = (e: PointerEvent) => {
+         if (!e.isPrimary) {
+            return;
+         }
+
          savedPosition.current = { x: e.clientX, y: e.clientY };
          if (active ?? true) {
             setNeedsUpdate(count => count + 1);
          }
       };
 
-      document.addEventListener('mousemove', handleMouseMove);
-      return () => document.removeEventListener('mousemove', handleMouseMove);
+      document.addEventListener('pointerdown', handleMouseMove, true);
+      document.addEventListener('pointermove', handleMouseMove, true);
+      return () => {
+         document.removeEventListener('pointerdown', handleMouseMove, true);
+         document.removeEventListener('pointermove', handleMouseMove, true);
+      };
    }, [active]);
 
    useEffect(() => {
@@ -56,12 +64,20 @@ export const useMousePos = () => {
    const position = useRef<[number, number]>([0, 0]);
 
    useEffect(() => {
-      const handleMouseMove = (e: MouseEvent) => {
+      const handleMouseMove = (e: PointerEvent) => {
+         if (!e.isPrimary) {
+            return;
+         }
+
          position.current = [e.clientX, e.clientY]
       };
 
-      document.addEventListener('mousemove', handleMouseMove);
-      return () => document.removeEventListener('mousemove', handleMouseMove);
+      document.addEventListener('pointerdown', handleMouseMove, true);
+      document.addEventListener('pointermove', handleMouseMove, true);
+      return () => {
+         document.removeEventListener('pointerdown', handleMouseMove, true);
+         document.removeEventListener('pointermove', handleMouseMove, true);
+      };
    }, []);
 
 

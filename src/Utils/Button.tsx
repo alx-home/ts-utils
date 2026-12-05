@@ -22,7 +22,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { PropsWithChildren, MouseEventHandler, useRef, memo } from 'react';
+import { PropsWithChildren, MouseEvent, MouseEventHandler, memo } from 'react';
+import { useEvent } from 'react-use-event-hook';
 
 export const Button = memo(function Button({ children, onClick, className, active, disabled, title }: PropsWithChildren<{
    onClick?: MouseEventHandler<HTMLButtonElement>,
@@ -31,8 +32,13 @@ export const Button = memo(function Button({ children, onClick, className, activ
    disabled?: boolean,
    title?: string
 }>) {
-   const elemRef = useRef<HTMLButtonElement | null>(null);
+   const handleClick = useEvent((event: MouseEvent<HTMLButtonElement>) => {
+      if (event.detail > 0) {
+         event.currentTarget.blur();
+      }
 
+      onClick?.(event);
+   });
 
    return <button className={
       "group grow bg-gray-700 p-1 shadow-md flex rounded-sm border-2"
@@ -42,11 +48,7 @@ export const Button = memo(function Button({ children, onClick, className, activ
          + ' hocus:border-msfs has-[:focus]:border-msfs has-[:hover]:border-msfs cursor-pointer'
          : ' opacity-30')}
       title={title}
-      ref={elemRef}
-      onClick={e => {
-         elemRef.current?.blur();
-         onClick?.(e)
-      }}
+      onClick={handleClick}
       disabled={(disabled ?? false) || !(active ?? true)}>
       <div className={'line-clamp-1 w-[100%] overflow-ellipsis text-sm text-white ' + (className ?? "")} >
          {children}

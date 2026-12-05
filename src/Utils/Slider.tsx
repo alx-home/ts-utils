@@ -30,7 +30,7 @@ import {
    PropsWithChildren,
    useCallback,
    useRef,
-   MouseEvent,
+   PointerEvent,
    useMemo,
    Dispatch,
    SetStateAction,
@@ -78,7 +78,7 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
 
    useImperativeHandle<SliderRef, SliderRef>(slidderRef, () => oneShot ? () => { } : setScrolling, [oneShot]);
 
-   const timeout = useRef<NodeJS.Timeout>(undefined)
+   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
    const [lastUpdate, setLastUpdate] = useState(Date.now())
 
    const notify = useCallback((value: number) => {
@@ -88,11 +88,26 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
 
    useEffect(() => {
       if (mouseUp && scrolling) {
+         if (timeout.current) {
+            clearTimeout(timeout.current);
+         }
+
+         if (!mouseUp.cancelled && trackRef.current && cursorRef.current) {
+            const track = trackRef.current.getBoundingClientRect();
+            const cursor = cursorRef.current.getBoundingClientRect();
+            notify((mouseUp.x - track.left - cursor.width / 2) / (track.width - cursor.width));
+         }
+
          setScrolling(false);
          trackRef.current?.blur();
          cursorRef.current?.blur();
       }
-   }, [mouseUp, scrolling]);
+   }, [mouseUp, notify, scrolling]);
+
+   const onTrackRef = useEvent((element: HTMLButtonElement | null) => {
+      trackRef.current = element;
+      if (!element && timeout.current) clearTimeout(timeout.current);
+   });
 
    useEffect(() => {
       if (reset) {
@@ -101,7 +116,7 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
    }, [reset, onChange, defaultValue, range.min, range.max]);
 
    useEffect(() => {
-      if (mousePosition) {
+      if (mousePosition && scrolling) {
          const bounding = trackRef.current!.getBoundingClientRect();
          const cursorBoundings = cursorRef.current!.getBoundingClientRect();
          if (timeout.current) {
@@ -119,11 +134,12 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
             timeout.current = setTimeout(update, 10);
          }
       }
-   }, [lastUpdate, mousePosition, notify]);
+   }, [lastUpdate, mousePosition, notify, scrolling]);
 
 
 
-   const onClick = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+   const onClick = useCallback((event: PointerEvent<HTMLButtonElement>) => {
+      if (!event.isPrimary || event.button !== 0 || !(active ?? true)) return;
       if (trackCallback) {
          const bounding = trackRef.current!.getBoundingClientRect();
          const cursorBoundings = cursorRef.current!.getBoundingClientRect();
@@ -137,9 +153,10 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
       } else {
          setScrolling(true);
       }
-   }, [trackCallback, oneShot, range.max, range.min, notify]);
+   }, [active, trackCallback, oneShot, range.max, range.min, notify]);
 
-   const onMouseDown = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+   const onPointerDown = useCallback((event: PointerEvent<HTMLButtonElement>) => {
+      if (!event.isPrimary || event.button !== 0 || !(active ?? true)) return;
       if ((oneShot ?? false)) {
          const bounding = trackRef.current!.getBoundingClientRect();
          const cursorBoundings = cursorRef.current!.getBoundingClientRect();
@@ -148,7 +165,7 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
       } else {
          setScrolling(true);
       }
-   }, [notify, oneShot]);
+   }, [active, notify, oneShot]);
 
 
    const onWheel = useEvent((event: WheelEvent) => {
@@ -173,7 +190,8 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
 
    return <div className={"flex flex-row grow select-none " + (className ?? "")}>
       {children}
-      <div className={'group/slider relative flex flex-row grow max-w-full pr-[18px] m-auto'}>
+      <div className={'group/slider relative flex flex-row grow max-w-full pr-[18px] m-auto'}
+         style={{ touchAction: 'none' }}>
          <button className={'peer flex flex-row h-7 z-10'
             + (!(active ?? true) ? ' opacity-20' : '')
 
@@ -189,7 +207,8 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
                : ' pointer-events-none')
          }
             style={{ marginLeft: marginLeft }}
-            onMouseDown={onMouseDown}
+            onPointerDown={onPointerDown}
+            disabled={!(active ?? true)}
             ref={cursorRef}
          >
          </button>
@@ -204,8 +223,9 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
                + ((passiveTrack || (hideTrack && !trackCallback)) ? ' pointer-events-none' : '')
             }
                tabIndex={-1}
-               ref={trackRef}
-               onMouseDown={onClick}
+               ref={onTrackRef}
+               onPointerDown={onClick}
+               disabled={!(active ?? true)}
             >
                <div className={'flex flex-row grow transition-all duration-100 bg-gray-700 shadow-md h-[8px] m-auto'
                   + ' rounded-sm border-2 border-gray-900'
