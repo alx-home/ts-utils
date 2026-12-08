@@ -74,7 +74,7 @@ export const Input = memo(function Input({ inputClass, className, active, placeh
 
    useEffect(() => {
       if (init) {
-         if (value != undefined) {
+         if (value !== undefined) {
             ref.current!.value = value
          }
 
