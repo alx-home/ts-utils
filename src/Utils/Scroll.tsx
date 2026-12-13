@@ -73,10 +73,13 @@ const ScrollImpl = ({ children, className, style, hidden, onWheel }: ScrollProps
       if (mousePosition && scrolling && ref.current) {
          const boundings = ref.current.parentElement!.getBoundingClientRect();
 
+         // Written through `scrollTop`/`scrollLeft` rather than `scroll({ ... })`: an engine
+         // without `ScrollToOptions` takes the object for a coordinate, converts it to `NaN`,
+         // and sends the list back to its top instead of following the handle.
          if (scrolling.vertical) {
-            ref.current?.scroll({ top: (mousePosition.y + offset - (boundings?.top ?? 0) - scroll.height / 2) * scroll.ratioY });
+            ref.current.scrollTop = (mousePosition.y + offset - (boundings?.top ?? 0) - scroll.height / 2) * scroll.ratioY;
          } else {
-            ref.current?.scroll({ left: (mousePosition.x + offset - (boundings?.left ?? 0) - scroll.width / 2) * scroll.ratioX });
+            ref.current.scrollLeft = (mousePosition.x + offset - (boundings?.left ?? 0) - scroll.width / 2) * scroll.ratioX;
          }
       }
    }, [mousePosition, scroll.height, scroll.ratioX, scroll.ratioY, scroll.width, scrolling, offset]);
@@ -145,7 +148,10 @@ const ScrollImpl = ({ children, className, style, hidden, onWheel }: ScrollProps
          const top = horizontal ? 0 : event.deltaY * scale.y;
          const previousLeft = elem.scrollLeft;
          const previousTop = elem.scrollTop;
-         elem.scrollBy({ left, top, behavior: 'instant' });
+         // Same reason as the handle drag: the offsets are written one by one, the scroll
+         // wanting no animation anyway.
+         elem.scrollLeft += left;
+         elem.scrollTop += top;
          if (elem.scrollLeft !== previousLeft || elem.scrollTop !== previousTop) {
             event.preventDefault();
          }
