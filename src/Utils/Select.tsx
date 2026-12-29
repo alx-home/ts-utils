@@ -289,8 +289,7 @@ export function Select<Id>({ children, close, className, active, disabled, value
       return <div
          className={`options box-border flex min-h-0 max-h-full flex-col border-x-2 overflow-hidden ${style} 
          ${open ? 'pointer-events-auto' : 'pointer-events-none !max-h-0'}
-         ${placement === 'top' ? 'border-t-2 rounded-b-none' : 'border-b-2 rounded-t-none'} 
-         focus:[&:hover>*:not(:hover)]:border-transparent `}>
+         ${placement === 'top' ? 'border-t-2 rounded-b-none' : 'border-b-2 rounded-t-none'} `}>
          {refs
             ? <Scroll className='flex-col min-h-0 max-h-full p-1 pr-2.5'>{items}</Scroll>
             : <div className='flex flex-col p-1 pr-2.5'>{items}</div>}

@@ -25,9 +25,11 @@ SOFTWARE.
 import { PropsWithChildren, MouseEvent, MouseEventHandler, memo } from 'react';
 import { useEvent } from 'react-use-event-hook';
 
-export const Button = memo(function Button({ children, onClick, className, active, disabled, title }: PropsWithChildren<{
+export const Button = memo(function Button({ children, onClick, className, buttonClass, active, disabled, title }: PropsWithChildren<{
    onClick?: MouseEventHandler<HTMLButtonElement>,
    className?: string,
+   /** Classes for the button element itself, when its default look must be overridden. */
+   buttonClass?: string,
    active: boolean,
    disabled?: boolean,
    title?: string
@@ -43,6 +45,7 @@ export const Button = memo(function Button({ children, onClick, className, activ
    return <button className={
       "group grow bg-gray-700 p-1 shadow-md flex rounded-sm border-2"
       + " border-gray-900 overflow-hidden"
+      + (buttonClass ? ` ${buttonClass}` : '')
       + ((!(disabled ?? false))
          ? ' hocus:bg-gray-800 hocus:drop-shadow-xl'
          + ' hocus:border-msfs has-[:focus]:border-msfs has-[:hover]:border-msfs cursor-pointer'

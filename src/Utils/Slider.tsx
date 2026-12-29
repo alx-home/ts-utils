@@ -215,11 +215,10 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
          <div className='absolute z-0 left-0 top-0 right-0 bottom-0 flex flex-row grow'>
             <button className={'flex flex-row grow bg-transparent border-transparent h-full'
                + ((active ?? true)
-                  ? ' group-hover/slider:[&>*]:border-msfs group-hover/slider:drop-shadow-xl'
-                  + ' group-focus-within/slider:[&>*]:border-msfs group-focus-within/slider:drop-shadow-xl'
+                  ? ' group-hover/slider:drop-shadow-xl group-focus-within/slider:drop-shadow-xl'
                   : ' opacity-30')
 
-               + (scrolling ? ' [&>*]:border-msfs drop-shadow-xl' : '')
+               + (scrolling ? ' drop-shadow-xl' : '')
                + ((passiveTrack || (hideTrack && !trackCallback)) ? ' pointer-events-none' : '')
             }
                tabIndex={-1}
@@ -229,6 +228,8 @@ const SliderImpl = ({ className, active, range, reset, defaultValue, onChange, v
             >
                <div className={'flex flex-row grow transition-all duration-100 bg-gray-700 shadow-md h-[8px] m-auto'
                   + ' rounded-sm border-2 border-gray-900'
+                  + ((active ?? true) ? ' group-hover/slider:border-msfs group-focus-within/slider:border-msfs' : '')
+                  + (scrolling ? ' border-msfs' : '')
                   + (hideTrack ? ' opacity-0' : '')
                }
                />
