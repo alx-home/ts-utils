@@ -172,13 +172,13 @@ const ScrollImpl = ({ children, className, style, hidden, onWheel }: ScrollProps
    return <div className='group/container flex w-full relative min-w-0 min-h-0 max-h-full overflow-hidden'>
       <div className={`group/scroll absolute transition duration-1000 hover:duration-200 cursor-pointer z-10`
          + ` flex flex-row right-0 top-0 bottom-0 bg-gray-800 bg-opacity-50 opacity-0 hover:opacity-100`
-         + ` group-hover/container:opacity-100 [&:hover>*]:w-6${scroll.displayY ? '' : ' hidden'}`
+         + ` group-hover/container:opacity-100${scroll.displayY ? '' : ' hidden'}`
       }
          ref={verticalTrackRef}
          style={{ touchAction: 'none' }}
          onPointerDown={e => onClick(e, true)}
       >
-         <div className={'grow bg-gray-700 group-hover/scroll:bg-msfs select-none transition [transition-property:width] hocus:w-6'
+         <div className={'grow bg-gray-700 group-hover/scroll:bg-msfs group-hover/scroll:w-6 select-none transition [transition-property:width] hocus:w-6'
             + (scrolling?.vertical ? ' bg-msfs w-6' : ' w-2')}
             style={{ marginTop: scroll.y, height: scroll.height }}
             onPointerDown={e => onScrollClick(e, true)}
@@ -186,13 +186,13 @@ const ScrollImpl = ({ children, className, style, hidden, onWheel }: ScrollProps
       </div>
       <div className={`group/scroll absolute transition duration-1000 hover:duration-200 cursor-pointer z-10`
          + ` flex flex-col left-0 right-0 bottom-0 bg-gray-800 bg-opacity-50 opacity-0 hover:opacity-100`
-         + ` group-hover/container:opacity-100 [&:hover>*]:h-6${scroll.displayX ? '' : ' hidden'}`
+         + ` group-hover/container:opacity-100${scroll.displayX ? '' : ' hidden'}`
       }
          ref={horizontalTrackRef}
          style={{ touchAction: 'none' }}
          onPointerDown={e => onClick(e, false)}
       >
-         <div className={'grow bg-gray-700 group-hover/scroll:bg-msfs select-none transition [transition-property:height] hocus:h-6'
+         <div className={'grow bg-gray-700 group-hover/scroll:bg-msfs group-hover/scroll:h-6 select-none transition [transition-property:height] hocus:h-6'
             + (scrolling?.vertical === false ? ' bg-msfs h-6' : ' h-2')}
             style={{ marginLeft: scroll.x, width: scroll.width }}
             onPointerDown={e => onScrollClick(e, false)}
