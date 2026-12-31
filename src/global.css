@@ -35,9 +35,6 @@ SOFTWARE.
    font-family: Inter-Bold, sans-serif;
 }
 
-*,
-:before,
-:after,
 :root {
    --highlight-gold: #ffdd00;
    --highlight-blue: #00aeff;
