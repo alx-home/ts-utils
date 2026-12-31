@@ -34,6 +34,51 @@ import { readFile } from "node:fs/promises";
 import { transform } from '@svgr/core';
 import  jsx from '@svgr/plugin-jsx';
 import { transform as esbuildTransform } from 'esbuild';
+import type { Rule } from 'postcss';
+
+/**
+ * Re-declares the default shadow colour on every shadow size utility.
+ *
+ * Tailwind emits the shadow utilities through `--tw-shadow` / `--tw-shadow-colored` custom
+ * properties whose value references `var(--tw-shadow-color)`, and relied on the default
+ * `--tw-shadow-color` reaching every element from the variables block. Now that the block is
+ * declared on `:root` only, nested shadowed elements inherit the colour of a coloured shadow
+ * ancestor instead, and a `[--tw-shadow-opacity:…]` override on the same element no longer
+ * applies because the colour is resolved from a higher rule.
+ * Declaring the former default at the top of each shadow utility rule gives every shadowed
+ * element its own colour again; `shadow-<color>` utilities come later in the utilities layer
+ * and still win on the same element.
+ */
+const SHADOW_VAR = 'var(--tw-shadow)';
+/** Default colour of the shadow utilities, as the former universal variables block provided. */
+const SHADOW_DEFAULT_COLOR = 'rgba(2,6,23,var(--tw-shadow-opacity,.2))';
+
+const shadowColorDefault = () => ({
+   postcssPlugin: 'shadow-color-default',
+   Rule(rule: Rule) {
+      let shadow: string | undefined;
+      let boxShadow: string | undefined;
+
+      rule.walkDecls(decl => {
+         if (decl.prop === '--tw-shadow') {
+            shadow = decl.value;
+         } else if (decl.prop === 'box-shadow' && decl.value.includes(SHADOW_VAR)) {
+            boxShadow = decl.value;
+         }
+      });
+
+      // Only size utilities carry both declarations; colour utilities set just `--tw-shadow-color`.
+      if (shadow === undefined || shadow.includes(SHADOW_VAR) || boxShadow === undefined) {
+         return;
+      }
+
+      rule.prepend({ prop: '--tw-shadow-color', value: SHADOW_DEFAULT_COLOR });
+   },
+});
+
+/** Tailwind followed by the shadow colour defaults, unless Tailwind is disabled. */
+const tailwindPlugins = (withTailwind = true) =>
+   withTailwind ? [tailwindcss, shadowColorDefault()] : [];
 
 let dev = false;
 process.argv.forEach(function (val) {
@@ -167,7 +212,7 @@ export const LibConfig = ({ name: _name, with_tailwindcss: _with_tailwindcss, wi
       postcss: {
          plugins: [
             autoprefixer,
-            ...((_with_tailwindcss ?? true) ? [tailwindcss] : [])
+            ...tailwindPlugins(_with_tailwindcss)
          ]
       },
    }
@@ -229,7 +274,7 @@ export const AppConfig = ({ with_react: _with_react, assetsInclude: _assetsInclu
       postcss: {
          plugins: [
             autoprefixer,
-            ...((_with_tailwindcss ?? true) ? [tailwindcss] : [])
+            ...tailwindPlugins(_with_tailwindcss)
          ]
       },
    }
